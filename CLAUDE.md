@@ -31,16 +31,22 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+index.js                          entry point: SDK instance, shutdown, connect()
+src/app.js                        SDK wiring: every handler, testable with the fake Gladys
+src/snmp.js                       minimal SNMP v1/v2c client (BER codec, GET/GETNEXT/GETBULK, UDP)
+src/router.js                     one SNMP snapshot of the router (identity, interfaces, WAN, ARP clients)
+src/monitor.js                    polling loop: states, scene events (transitions), transport badge
+src/devices/index.js              discovery payload (router + clients)
+src/devices/router.js             router device (connected devices, WAN rates, uptime)
+src/devices/client.js             network client device (presence), keyed by MAC address
+src/actions.js                    manifest action handlers (`actions`)
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
+docs/en.md, fr.md, de.md, es.md   user documentation, re-hosted by Gladys (mandatory)
 test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+test/helpers/                     simulated SNMP agent and shared fixtures (no network)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 

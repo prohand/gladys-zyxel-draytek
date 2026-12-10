@@ -1,41 +1,52 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
-//
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
+// Scene actions (manifest `scene_actions`), registered by index.js with
 // `gladys.onSceneAction(key, ...)`.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
+// The fields arrive RESOLVED (a `"source": "devices"` field is the chosen
+// device external_id); each handler resolves the declared `outputs`, scalars
+// only. A scene action is never a condition: an unreachable router is an
+// output (`online: false`) the scene author can test, not a failure.
 //
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Both actions read the router again before answering. That read can fire a
+// client or router event, but only on a real transition, observed once: a
+// scene bound to that event and running these actions cannot loop.
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { macFromClientExternalId } from './devices/index.js';
 
 const logger = createLogger({ name: 'scenes' });
 
+async function freshRead(monitor) {
+  try {
+    await monitor.poll();
+  } catch (err) {
+    // The outputs say it: the monitor keeps the last known state.
+    logger.warn(`Scene action: router read failed (${err.message})`);
+  }
+}
+
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async refresh_router(monitor) {
+    await freshRead(monitor);
+    const online = monitor.online === true;
+    return {
+      online,
+      wan_up: online && monitor.wanUp === true,
+      connected_devices: online ? monitor.presentClients().length : 0,
+      download_kbps: online ? (monitor.rates.download ?? 0) : 0,
+      upload_kbps: online ? (monitor.rates.upload ?? 0) : 0,
+    };
+  },
+
+  async check_device(monitor, fields) {
+    const mac = macFromClientExternalId(monitor.gladys, fields.device);
+    if (!mac) {
+      // The router itself, or a stale id: nothing that can be "connected".
+      throw new Error('Choose a network device, not the router.');
+    }
+    await freshRead(monitor);
+    const { connected, ip } = monitor.clientInfo(mac);
+    return { connected, ip: ip ?? '' };
   },
 };

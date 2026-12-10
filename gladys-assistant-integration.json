@@ -3,177 +3,598 @@
   "type": "device",
   "name": "Zyxel / DrayTek",
   "description": {
-    "en": "Routeurs Zyxel et DrayTek",
-    "fr": "Intégration Zyxel / DrayTek pour Gladys Assistant.",
-    "de": "Zyxel / DrayTek-Integration für Gladys Assistant.",
-    "es": "Integración de Zyxel / DrayTek para Gladys Assistant."
+    "en": "Monitor Zyxel and DrayTek routers over local SNMP: connected devices, presence, WAN rates.",
+    "fr": "Surveillez vos routeurs Zyxel et DrayTek en SNMP local : appareils connectés, présence, débits.",
+    "de": "Zyxel- und DrayTek-Router per lokalem SNMP überwachen: verbundene Geräte, Anwesenheit, WAN.",
+    "es": "Supervise routers Zyxel y DrayTek por SNMP local: dispositivos conectados, presencia, WAN."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-zyxel-draytek:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-zyxel-draytek/main/cover.png",
   "categories": ["network"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Enable SNMP on the router",
+        "fr": "Activez le SNMP sur le routeur",
+        "de": "SNMP am Router aktivieren",
+        "es": "Active SNMP en el router"
       },
-      "links": [
+      "description": {
+        "en": "The integration reads the router over SNMP, on the local network only. DrayTek Vigor: System Maintenance > SNMP, tick \"Enable SNMP agent\" and note the Get community. Zyxel: Maintenance > Remote management (or Management > SNMP), allow SNMP from the LAN. Then enter the router address and the community below.",
+        "fr": "L'intégration lit le routeur en SNMP, uniquement sur le réseau local. DrayTek Vigor : System Maintenance > SNMP, cochez « Enable SNMP agent » et notez la communauté Get. Zyxel : Maintenance > Remote management (ou Management > SNMP), autorisez le SNMP depuis le LAN. Saisissez ensuite l'adresse du routeur et la communauté ci-dessous.",
+        "de": "Die Integration liest den Router per SNMP, nur im lokalen Netzwerk. DrayTek Vigor: System Maintenance > SNMP, \"Enable SNMP agent\" aktivieren und die Get-Community notieren. Zyxel: Maintenance > Remote management (oder Management > SNMP), SNMP aus dem LAN erlauben. Dann unten die Adresse des Routers und die Community eingeben.",
+        "es": "La integración lee el router por SNMP, solo en la red local. DrayTek Vigor: System Maintenance > SNMP, marque \"Enable SNMP agent\" y anote la comunidad Get. Zyxel: Maintenance > Remote management (o Management > SNMP), permita SNMP desde la LAN. Luego introduzca abajo la dirección del router y la comunidad."
+      }
+    },
+    {
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Router address",
+        "fr": "Adresse du routeur",
+        "de": "Adresse des Routers",
+        "es": "Dirección del router"
+      },
+      "description": {
+        "en": "IP address or host name of the router on the LAN.",
+        "fr": "Adresse IP ou nom d'hôte du routeur sur le réseau local.",
+        "de": "IP-Adresse oder Hostname des Routers im LAN.",
+        "es": "Dirección IP o nombre de host del router en la LAN."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.1",
+        "fr": "ex. 192.168.1.1",
+        "de": "z. B. 192.168.1.1",
+        "es": "p. ej. 192.168.1.1"
+      },
+      "required": true
+    },
+    {
+      "key": "community",
+      "type": "secret",
+      "label": {
+        "en": "SNMP community",
+        "fr": "Communauté SNMP",
+        "de": "SNMP-Community",
+        "es": "Comunidad SNMP"
+      },
+      "description": {
+        "en": "Read (Get) community set on the router. Left empty: \"public\", the factory value.",
+        "fr": "Communauté de lecture (Get) réglée sur le routeur. Vide : « public », la valeur d'usine.",
+        "de": "Lese-Community (Get) des Routers. Leer: \"public\", der Werkswert.",
+        "es": "Comunidad de lectura (Get) del router. Vacío: \"public\", el valor de fábrica."
+      },
+      "placeholder": {
+        "en": "public",
+        "fr": "public",
+        "de": "public",
+        "es": "public"
+      },
+      "required": false
+    },
+    {
+      "key": "snmp_version",
+      "type": "select",
+      "label": {
+        "en": "SNMP version",
+        "fr": "Version SNMP",
+        "de": "SNMP-Version",
+        "es": "Versión SNMP"
+      },
+      "required": false,
+      "default": "v2c",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "v2c",
+          "label": {
+            "en": "v2c (recommended)",
+            "fr": "v2c (recommandée)",
+            "de": "v2c (empfohlen)",
+            "es": "v2c (recomendada)"
+          }
+        },
+        {
+          "value": "v1",
+          "label": {
+            "en": "v1 (older routers)",
+            "fr": "v1 (anciens routeurs)",
+            "de": "v1 (ältere Router)",
+            "es": "v1 (routers antiguos)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
+      "key": "port",
       "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "label": {
+        "en": "SNMP port",
+        "fr": "Port SNMP",
+        "de": "SNMP-Port",
+        "es": "Puerto SNMP"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 161,
+      "min": 1,
+      "max": 65535
+    },
+    {
+      "key": "wan_interface",
+      "type": "string",
+      "label": {
+        "en": "WAN interface",
+        "fr": "Interface WAN",
+        "de": "WAN-Schnittstelle",
+        "es": "Interfaz WAN"
+      },
+      "description": {
+        "en": "Name or index of the Internet interface, for the rates and the Internet status. Left empty: found automatically.",
+        "fr": "Nom ou index de l'interface Internet, pour les débits et l'état d'Internet. Vide : trouvée automatiquement.",
+        "de": "Name oder Index der Internet-Schnittstelle, für Raten und Internet-Status. Leer: automatisch erkannt.",
+        "es": "Nombre o índice de la interfaz de Internet, para tasas y estado de Internet. Vacío: detección automática."
+      },
+      "placeholder": {
+        "en": "e.g. WAN1 or ppp0",
+        "fr": "ex. WAN1 ou ppp0",
+        "de": "z. B. WAN1 oder ppp0",
+        "es": "p. ej. WAN1 o ppp0"
+      },
+      "required": false
+    },
+    {
+      "key": "consider_home",
+      "type": "number",
+      "label": {
+        "en": "Absence delay (s)",
+        "fr": "Délai d'absence (s)",
+        "de": "Abwesenheitsverzögerung (s)",
+        "es": "Retardo de ausencia (s)"
+      },
+      "description": {
+        "en": "How long a device must be missing from the router before it is marked disconnected.",
+        "fr": "Durée pendant laquelle un appareil doit manquer au routeur avant d'être marqué déconnecté.",
+        "de": "Wie lange ein Gerät am Router fehlen muss, bevor es als getrennt gilt.",
+        "es": "Tiempo que un dispositivo debe faltar en el router antes de marcarse como desconectado."
+      },
+      "required": false,
+      "default": 180,
+      "min": 0,
+      "max": 3600
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the router is read, in seconds (30 s minimum).",
+        "fr": "Fréquence de lecture du routeur, en secondes (30 s minimum).",
+        "de": "Wie oft der Router gelesen wird, in Sekunden (mindestens 30 s).",
+        "es": "Frecuencia de lectura del router, en segundos (30 s mínimo)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
+      "default": 60,
+      "min": 30,
       "max": 3600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "client_connected",
+      "label": {
+        "en": "Device connected to the network",
+        "fr": "Appareil connecté au réseau",
+        "de": "Gerät mit dem Netzwerk verbunden",
+        "es": "Dispositivo conectado a la red"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A device appears on the router (back home, switched on...).",
+        "fr": "Un appareil apparaît sur le routeur (retour à la maison, allumage...).",
+        "de": "Ein Gerät erscheint am Router (heimgekehrt, eingeschaltet...).",
+        "es": "Un dispositivo aparece en el router (vuelta a casa, encendido...)."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
+        }
+      ]
+    },
+    {
+      "key": "client_disconnected",
+      "label": {
+        "en": "Device left the network",
+        "fr": "Appareil parti du réseau",
+        "de": "Gerät hat das Netzwerk verlassen",
+        "es": "Dispositivo salió de la red"
+      },
+      "description": {
+        "en": "A device has been missing from the router for longer than the absence delay.",
+        "fr": "Un appareil manque au routeur depuis plus longtemps que le délai d'absence.",
+        "de": "Ein Gerät fehlt am Router länger als die Abwesenheitsverzögerung.",
+        "es": "Un dispositivo falta en el router más tiempo que el retardo de ausencia."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "mac",
+          "type": "string",
+          "label": {
+            "en": "MAC address",
+            "fr": "Adresse MAC",
+            "de": "MAC-Adresse",
+            "es": "Dirección MAC"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "Last IP address",
+            "fr": "Dernière adresse IP",
+            "de": "Letzte IP-Adresse",
+            "es": "Última dirección IP"
+          }
+        }
+      ]
+    },
+    {
+      "key": "router_status_changed",
+      "label": {
+        "en": "Router online or offline",
+        "fr": "Routeur en ligne ou hors ligne",
+        "de": "Router online oder offline",
+        "es": "Router en línea o sin conexión"
+      },
+      "description": {
+        "en": "The router stops or starts answering again.",
+        "fr": "Le routeur ne répond plus, ou répond de nouveau.",
+        "de": "Der Router antwortet nicht mehr oder wieder.",
+        "es": "El router deja de responder o vuelve a hacerlo."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Back online",
+                "fr": "De nouveau en ligne",
+                "de": "Wieder online",
+                "es": "De nuevo en línea"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "status",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wan_status_changed",
+      "label": {
+        "en": "Internet connection lost or restored",
+        "fr": "Connexion Internet coupée ou rétablie",
+        "de": "Internetverbindung getrennt oder wiederhergestellt",
+        "es": "Conexión a Internet perdida o restablecida"
+      },
+      "description": {
+        "en": "The WAN link of the router goes down or comes back up.",
+        "fr": "Le lien WAN du routeur tombe ou revient.",
+        "de": "Die WAN-Verbindung des Routers fällt aus oder kommt zurück.",
+        "es": "El enlace WAN del router cae o vuelve."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "down",
+              "label": {
+                "en": "Lost",
+                "fr": "Coupée",
+                "de": "Getrennt",
+                "es": "Perdida"
+              }
+            },
+            {
+              "value": "up",
+              "label": {
+                "en": "Restored",
+                "fr": "Rétablie",
+                "de": "Wiederhergestellt",
+                "es": "Restablecida"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "interface",
+          "type": "string",
+          "label": {
+            "en": "WAN interface",
+            "fr": "Interface WAN",
+            "de": "WAN-Schnittstelle",
+            "es": "Interfaz WAN"
+          }
+        }
+      ]
+    },
+    {
+      "key": "router_rebooted",
+      "label": {
+        "en": "Router restarted",
+        "fr": "Routeur redémarré",
+        "de": "Router neu gestartet",
+        "es": "Router reiniciado"
+      },
+      "description": {
+        "en": "The router uptime went back to zero: it restarted.",
+        "fr": "Le temps de fonctionnement du routeur est revenu à zéro : il a redémarré.",
+        "de": "Die Laufzeit des Routers ist auf null zurückgegangen: er wurde neu gestartet.",
+        "es": "El tiempo activo del router volvió a cero: se reinició."
+      },
+      "variables": [
+        {
+          "key": "router",
+          "type": "string",
+          "label": {
+            "en": "Router name",
+            "fr": "Nom du routeur",
+            "de": "Name des Routers",
+            "es": "Nombre del router"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_router",
+      "label": {
+        "en": "Read the router",
+        "fr": "Lire le routeur",
+        "de": "Router auslesen",
+        "es": "Leer el router"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read the router now and give its status to the next actions.",
+        "fr": "Lit le routeur tout de suite et donne son état aux actions suivantes.",
+        "de": "Liest den Router sofort und gibt seinen Status an die nächsten Aktionen weiter.",
+        "es": "Lee el router ahora y pasa su estado a las acciones siguientes."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "online",
+          "type": "boolean",
+          "label": {
+            "en": "Router online",
+            "fr": "Routeur en ligne",
+            "de": "Router online",
+            "es": "Router en línea"
+          }
+        },
+        {
+          "key": "wan_up",
+          "type": "boolean",
+          "label": {
+            "en": "Internet connected",
+            "fr": "Internet connecté",
+            "de": "Internet verbunden",
+            "es": "Internet conectado"
+          }
+        },
+        {
+          "key": "connected_devices",
+          "type": "number",
+          "label": {
+            "en": "Connected devices",
+            "fr": "Appareils connectés",
+            "de": "Verbundene Geräte",
+            "es": "Dispositivos conectados"
+          }
+        },
+        {
+          "key": "download_kbps",
+          "type": "number",
+          "label": {
+            "en": "Download (kbit/s)",
+            "fr": "Débit descendant (kbit/s)",
+            "de": "Download (kbit/s)",
+            "es": "Descarga (kbit/s)"
+          }
+        },
+        {
+          "key": "upload_kbps",
+          "type": "number",
+          "label": {
+            "en": "Upload (kbit/s)",
+            "fr": "Débit montant (kbit/s)",
+            "de": "Upload (kbit/s)",
+            "es": "Subida (kbit/s)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "check_device",
+      "label": {
+        "en": "Check a device",
+        "fr": "Vérifier un appareil",
+        "de": "Gerät prüfen",
+        "es": "Comprobar un dispositivo"
+      },
+      "description": {
+        "en": "Tell whether a network device is connected right now, and its IP address.",
+        "fr": "Indique si un appareil du réseau est connecté en ce moment, et son adresse IP.",
+        "de": "Gibt an, ob ein Netzwerkgerät gerade verbunden ist, und seine IP-Adresse.",
+        "es": "Indica si un dispositivo de red está conectado ahora y su dirección IP."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Network device",
+            "fr": "Appareil du réseau",
+            "de": "Netzwerkgerät",
+            "es": "Dispositivo de red"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "connected",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Connected",
+            "fr": "Connecté",
+            "de": "Verbunden",
+            "es": "Conectado"
+          }
+        },
+        {
+          "key": "ip",
+          "type": "string",
+          "label": {
+            "en": "IP address",
+            "fr": "Adresse IP",
+            "de": "IP-Adresse",
+            "es": "Dirección IP"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "router_status",
+      "label": {
+        "en": "Router",
+        "fr": "Routeur",
+        "de": "Router",
+        "es": "Router"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Connected devices, WAN rates, router and Internet status.",
+        "fr": "Appareils connectés, débits WAN, état du routeur et d'Internet.",
+        "de": "Verbundene Geräte, WAN-Raten, Router- und Internetstatus.",
+        "es": "Dispositivos conectados, tasas WAN, estado del router e Internet."
+      },
+      "icon": "wifi",
+      "action_timeout_seconds": 60
     }
   ]
 }

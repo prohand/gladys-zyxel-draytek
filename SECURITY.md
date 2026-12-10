@@ -17,7 +17,7 @@ Include, when you can:
 
 - the version of the integration and of Gladys;
 - what an attacker can do, and the steps to reproduce it;
-- the log lines that help (remove tokens, passwords and addresses first).
+- the log lines that help (remove the SNMP community, tokens, passwords and addresses first).
 
 The fix ships as a new version of the integration, and the advisory is published
 once users can update.
@@ -26,6 +26,10 @@ once users can update.
 
 In scope: the code of this repository and the Docker image it publishes.
 
+The integration only reads the router (SNMP GET requests, on the local
+network): it never writes its configuration. The SNMP community is stored as a
+secret in Gladys and never logged.
+
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and
-the third-party services and APIs this integration talks to.
+the firmware of the Zyxel and DrayTek routers (report to their vendors).
