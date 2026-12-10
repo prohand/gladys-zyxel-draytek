@@ -1,31 +1,53 @@
 // -----------------------------------------------------------------------------
 // Integration configuration.
 //
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// Filled in by the user in Gladys from the `config_schema` of the manifest;
+// the SDK fetches it (`gladys.getConfig()`) and notifies every change
+// (`gladys.onConfigUpdated()`). This module provides the defaults and
+// normalizes the received object, so the rest of the code never deals with
+// `undefined` or with numbers typed as strings.
 // -----------------------------------------------------------------------------
 
+import { SNMP_VERSIONS } from './snmp.js';
+
 // Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+// `config_schema` of the manifest (checked by test/manifest.test.js).
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  // Address of the router on the LAN. Empty until the user types it.
+  host: '',
+  port: 161,
+  // The SNMP read community: "public" is the factory value on both brands.
+  community: 'public',
+  snmp_version: SNMP_VERSIONS.V2C,
+  // ifIndex, ifName or ifDescr of the WAN interface; empty = automatic.
+  wan_interface: '',
+  // Seconds a device may stay out of the ARP table before it is considered
+  // gone (a phone in Wi-Fi sleep, a lost answer...), like Home Assistant's
+  // `consider_home`.
+  consider_home: 180,
+  // Seconds between two reads of the router.
+  poll_frequency: 60,
 };
+
+export const POLL_FREQUENCY_MIN = 30;
+export const POLL_FREQUENCY_MAX = 3600;
+export const CONSIDER_HOME_MAX = 3600;
+
+function numberOr(value, fallback, min, max) {
+  const number = Number(value);
+  if (value === '' || value === null || value === undefined || !Number.isFinite(number)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, number));
+}
+
+function stringOr(value, fallback) {
+  if (value === null || value === undefined) {
+    return fallback;
+  }
+  const trimmed = String(value).trim();
+  return trimmed === '' ? fallback : trimmed;
+}
 
 /**
  * Merge the user config with the defaults.
@@ -35,11 +57,19 @@ export function normalizeConfig(raw = {}) {
   return {
     ...DEFAULT_CONFIG,
     ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    host: stringOr(raw.host, DEFAULT_CONFIG.host),
+    port: Math.round(numberOr(raw.port, DEFAULT_CONFIG.port, 1, 65535)),
+    community: stringOr(raw.community, DEFAULT_CONFIG.community),
+    snmp_version: Object.values(SNMP_VERSIONS).includes(raw.snmp_version)
+      ? raw.snmp_version
+      : DEFAULT_CONFIG.snmp_version,
+    wan_interface: stringOr(raw.wan_interface, DEFAULT_CONFIG.wan_interface),
+    consider_home: numberOr(raw.consider_home, DEFAULT_CONFIG.consider_home, 0, CONSIDER_HOME_MAX),
+    poll_frequency: numberOr(
+      raw.poll_frequency,
+      DEFAULT_CONFIG.poll_frequency,
+      POLL_FREQUENCY_MIN,
+      POLL_FREQUENCY_MAX,
+    ),
   };
 }
